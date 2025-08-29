@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Niko - Voice Assistant</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #6e8efb, #a777e3);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 500px;
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(90deg, #6e8efb, #a777e3);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 5px;
+        }
+        
+        .header p {
+            opacity: 0.9;
+        }
+        
+        .avatar {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            margin: 20px auto;
+            background: linear-gradient(45deg, #ff9a9e, #fad0c4);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 50px;
+            color: white;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .chat-container {
+            padding: 20px;
+            height: 300px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+        
+        .message {
+            max-width: 80%;
+            padding: 12px 15px;
+            border-radius: 18px;
+            line-height: 1.4;
+        }
+        
+        .user-message {
+            background: #e3eeff;
+            align-self: flex-end;
+            border-bottom-right-radius: 5px;
+        }
+        
+        .niko-message {
+            background: #f0f0f0;
+            align-self: flex-start;
+            border-bottom-left-radius: 5px;
+        }
+        
+        .status {
+            text-align: center;
+            padding: 15px;
+            font-weight: 500;
+            color: #6e8efb;
+            min-height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .controls {
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            background: #f8f9fa;
+            border-top: 1px solid #eee;
+        }
+        
+        .btn {
+            background: linear-gradient(90deg, #6e8efb, #a777e3);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 50px;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 15px rgba(0, 0, 0, 0.15);
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn.listening {
+            background: linear-gradient(90deg, #ff5e62, #ff9966);
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .mic-icon {
+            font-size: 20px;
+        }
+        
+        .instructions {
+            padding: 15px 25px 25px;
+            color: #666;
+            font-size: 14px;
+            text-align: center;
+            background: #f8f9fa;
+            border-top: 1px solid #eee;
+        }
+        
+        .api-warning {
+            background: #fff4e6;
+            color: #d35400;
+            padding: 10px 15px;
+            border-radius: 10px;
+            margin: 15px;
+            font-size: 14px;
+            text-align: center;
+            border-left: 4px solid #ffa94d;
+        }
+        
+        .api-key-form {
+            padding: 15px;
+            background: #f8f9fa;
+            border-top: 1px solid #eee;
+        }
+        
+        .api-key-input {
+            width: 100%;
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        
+        .save-btn {
+            background: #6e8efb;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Niki Voice Assistant</h1>
+            <p>Your AI companion</p>
+        </div>
+        
+        <div class="avatar">💖</div>
+        
+        <div class="chat-container" id="chat">
+            <div class="message niko-message">
+                Hi there! I'm Niki, your AI companion. Click the microphone to start talking to me!
+            </div>
+        </div>
+        
+        <div class="status" id="status">
+            Ready to listen
+        </div>
+        
+        <div class="api-warning" id="apiWarning">
+            ⚠️ API Key Error: Your API key appears to be invalid. Please check and update your Gemini API key.
+        </div>
+        
+        <div class="api-key-form">
+            <input type="text" class="api-key-input" id="apiKeyInput" placeholder="Enter your Gemini API key">
+            <button class="save-btn" id="saveApiKey">Save Key</button>
+        </div>
+        
+        <div class="controls">
+            <button class="btn" id="micButton">
+                <span class="mic-icon">🎤</span>
+                Start Listening
+            </button>
+        </div>
+        
+        <div class="instructions">
+            <p>Say something like: "Hello Niki", "How are you?", or "Tell me a joke"</p>
+            <p>Get a Gemini API key from <a href="https://aistudio.google.com/" target="_blank">Google AI Studio</a></p>
+        </div>
+    </div>
+
+    <script>
+        // DOM elements
+        const chatContainer = document.getElementById('chat');
+        const statusDiv = document.getElementById('status');
+        const micButton = document.getElementById('micButton');
+        const apiWarning = document.getElementById('apiWarning');
+        const apiKeyInput = document.getElementById('apiKeyInput');
+        const saveApiKeyBtn = document.getElementById('saveApiKey');
+        
+        // Check browser support
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const SpeechSynthesis = window.speechSynthesis;
+        
+        if (!SpeechRecognition) {
+            statusDiv.innerHTML = "Speech recognition not supported in this browser. Try Chrome or Edge.";
+            micButton.disabled = true;
+        }
+        
+        if (!SpeechSynthesis) {
+            statusDiv.innerHTML = "Speech synthesis not supported in this browser.";
+        }
+        
+        // Initialize speech recognition
+        let recognition = null;
+        if (SpeechRecognition) {
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 1;
+            
+            recognition.onstart = function() {
+                statusDiv.textContent = "🎤 Listening...";
+                micButton.classList.add('listening');
+            };
+            
+            recognition.onend = function() {
+                statusDiv.textContent = "Ready to listen";
+                micButton.classList.remove('listening');
+            };
+            
+            recognition.onerror = function(event) {
+                statusDiv.textContent = "Error: " + event.error;
+                micButton.classList.remove('listening');
+            };
+            
+            recognition.onresult = async function(event) {
+                const transcript = event.results[0][0].transcript;
+                addMessage(transcript, 'user');
+                statusDiv.textContent = "Processing...";
+                
+                try {
+                    const apiKey = localStorage.getItem('geminiApiKey');
+                    if (!apiKey || apiKey === '') {
+                        throw new Error("No API key found. Please add your Gemini API key.");
+                    }
+                    
+                    // Call Gemini API
+                    const response = await callGemini(transcript, apiKey);
+                    addMessage(response, 'niko');
+                    speak(response);
+                } catch (error) {
+                    console.error("Error:", error);
+                    const errorMessage = "Sorry, I encountered an error. " + error.message;
+                    addMessage(errorMessage, 'niko');
+                    statusDiv.textContent = "Error occurred";
+                    apiWarning.textContent = "⚠️ " + error.message;
+                    apiWarning.style.display = "block";
+                }
+            };
+        }
+        
+        // Text-to-Speech function
+        function speak(text) {
+            if (!SpeechSynthesis) {
+                console.error("Speech synthesis not supported");
+                return;
+            }
+            SpeechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.pitch = 1.2;
+            utterance.rate = 1;
+            utterance.volume = 1;
+            utterance.onstart = function() {
+                statusDiv.textContent = "💖 Niki is speaking...";
+            };
+            utterance.onend = function() {
+                statusDiv.textContent = "Ready to listen";
+            };
+            SpeechSynthesis.speak(utterance);
+        }
+        
+        // Add message to chat
+        function addMessage(text, sender) {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message');
+            messageDiv.classList.add(sender + '-message');
+            messageDiv.textContent = text;
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+        
+        // Gemini API call (UPDATED)
+        async function callGemini(userMessage, apiKey) {
+            if (!apiKey || apiKey.trim() === '') {
+                throw new Error("API key is required");
+            }
+            if (!apiKey.startsWith('AIza')) {
+                throw new Error("Invalid API key format. Gemini keys usually start with 'AIza'.");
+            }
+            
+            const body = {
+                contents: [
+                    {
+                        parts: [
+                            { 
+                                text: `You are an AI Girlfriend of Arvind kumar who likes coding and tech stuff. 
+                                Your name is Niko. The user will interact with you in voice. 
+                                The following text is what the user said: "${userMessage}". 
+                                Reply in short, emotional sentences that can be spoken back naturally, 
+                                sometimes call the user by name.` 
+                            }
+                        ],
+                    },
+                ],
+            };
+
+            const response = await fetch(
+                `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+                {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(body),
+                }
+            );
+
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.error?.message || "API request failed");
+            }
+
+            const result = await response.json();
+            return result.candidates[0].content.parts[0].text;
+        }
+        
+        // Event listeners
+        micButton.addEventListener('click', () => {
+            const apiKey = localStorage.getItem('geminiApiKey');
+            if (!apiKey || apiKey === '') {
+                statusDiv.textContent = "Please add your Gemini API key first";
+                apiWarning.style.display = "block";
+                return;
+            }
+            if (micButton.classList.contains('listening')) {
+                recognition.stop();
+            } else {
+                recognition.start();
+            }
+        });
+        
+        // Load saved API key if exists
+        const savedApiKey = localStorage.getItem('geminiApiKey');
+        if (savedApiKey) {
+            apiKeyInput.value = savedApiKey;
+            apiWarning.style.display = "none";
+        }
+        
+        // Save API key
+        saveApiKeyBtn.addEventListener('click', () => {
+            const apiKey = apiKeyInput.value.trim();
+            if (apiKey) {
+                localStorage.setItem('geminiApiKey', apiKey);
+                statusDiv.textContent = "API key saved successfully!";
+                apiWarning.style.display = "none";
+            } else {
+                statusDiv.textContent = "Please enter a valid API key";
+            }
+        });
+    </script>
+</body>
+</html>
